@@ -3,13 +3,14 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=yes, viewport-fit=cover">
-    <title>本草计价 · 中药房助手</title>
+    <title>本草计价 · 专业中药房系统</title>
+    <!-- SheetJS 用于解析 Excel -->
+    <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
     <style>
         * {
             box-sizing: border-box;
             -webkit-tap-highlight-color: transparent;
         }
-
         body {
             margin: 0;
             padding: 0;
@@ -17,8 +18,6 @@
             background: #f5f3ef;
             color: #2c2b28;
         }
-
-        /* 主容器 */
         .app {
             max-width: 600px;
             margin: 0 auto;
@@ -27,710 +26,433 @@
             box-shadow: 0 0 20px rgba(0,0,0,0.05);
             display: flex;
             flex-direction: column;
-            position: relative;
         }
+        /* 登录界面 */
+        .login-view {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            padding: 30px 24px;
+            background: linear-gradient(145deg, #fefcf7 0%, #f7f2ea 100%);
+        }
+        .login-card {
+            background: white;
+            border-radius: 48px;
+            padding: 32px 24px;
+            box-shadow: 0 12px 28px rgba(0,0,0,0.08);
+            border: 1px solid #e9dfd2;
+        }
+        .login-logo { text-align: center; font-size: 2.5rem; margin-bottom: 8px; }
+        .login-title { text-align: center; font-size: 1.8rem; font-weight: 600; color: #2c6e4f; margin-bottom: 24px; }
+        .input-field { width: 100%; padding: 14px 18px; margin-bottom: 16px; border: 1px solid #ddd2c0; border-radius: 60px; font-size: 1rem; background: #fffdf9; }
+        .input-field:focus { outline: none; border-color: #2c6e4f; box-shadow: 0 0 0 2px rgba(44,110,79,0.2); }
+        .login-btn { background: #2c6e4f; color: white; border: none; width: 100%; padding: 14px; border-radius: 60px; font-weight: 600; font-size: 1.1rem; cursor: pointer; }
+        .error-msg { color: #c25d3a; font-size: 0.75rem; margin-top: -10px; margin-bottom: 12px; padding-left: 12px; }
 
-        /* 头部导航 */
+        /* 主界面 */
+        .main-view {
+            display: none;
+            flex-direction: column;
+            flex: 1;
+        }
         .header {
             background: #2c6e4f;
             color: white;
-            padding: 16px 20px;
+            padding: 14px 20px;
             display: flex;
             justify-content: space-between;
-            align-items: baseline;
+            align-items: center;
             flex-wrap: wrap;
             gap: 8px;
             border-bottom-left-radius: 12px;
             border-bottom-right-radius: 12px;
-            box-shadow: 0 2px 8px rgba(0,0,0,0.08);
         }
-        .header h1 {
-            margin: 0;
-            font-size: 1.6rem;
-            font-weight: 600;
-            letter-spacing: 1px;
-        }
-        .header .tag {
-            font-size: 0.75rem;
-            background: #e9b35f;
-            padding: 4px 10px;
-            border-radius: 30px;
-            color: #2c2b28;
-        }
-        .nav-btns {
+        .header h1 { margin: 0; font-size: 1.4rem; }
+        .user-info { display: flex; align-items: center; gap: 12px; background: #1e543d; padding: 6px 12px; border-radius: 40px; }
+        .logout-btn { background: #e9b35f; border: none; padding: 4px 12px; border-radius: 30px; font-size: 0.7rem; font-weight: bold; cursor: pointer; }
+        .tab-bar {
             display: flex;
-            gap: 12px;
-        }
-        .nav-btn {
-            background: #e9b35f;
-            border: none;
-            padding: 6px 14px;
-            border-radius: 40px;
-            font-size: 0.85rem;
-            font-weight: 500;
-            color: #2c2b28;
-            cursor: pointer;
-            transition: all 0.2s;
-            box-shadow: 0 1px 2px rgba(0,0,0,0.1);
-        }
-        .nav-btn.active {
-            background: #ffdd99;
-            color: #1e4a35;
-            box-shadow: inset 0 1px 2px rgba(0,0,0,0.1);
-        }
-        .nav-btn:active {
-            transform: scale(0.96);
-        }
-
-        /* 视图容器 */
-        .view {
-            flex: 1;
-            padding: 16px 18px 20px;
-            display: none;
-            flex-direction: column;
-            overflow-y: auto;
-        }
-        .view.active-view {
-            display: flex;
-        }
-
-        /* 计价界面样式 */
-        .search-section {
-            background: white;
-            border-radius: 28px;
-            padding: 10px 16px;
-            margin-bottom: 20px;
-            box-shadow: 0 2px 6px rgba(0,0,0,0.04);
-            border: 1px solid #e6dfd3;
-        }
-        .search-box {
-            display: flex;
-            gap: 10px;
-            align-items: center;
-        }
-        .search-box input {
-            flex: 1;
-            padding: 14px 16px;
-            border: 1px solid #ddd2c0;
-            border-radius: 44px;
-            font-size: 1rem;
-            background: #fffdf9;
-            outline: none;
-            transition: 0.2s;
-        }
-        .search-box input:focus {
-            border-color: #2c6e4f;
-            box-shadow: 0 0 0 2px rgba(44,110,79,0.2);
-        }
-        .search-box button {
-            background: #2c6e4f;
-            border: none;
-            color: white;
-            padding: 0 20px;
-            border-radius: 44px;
-            font-size: 1rem;
-            font-weight: 500;
-            cursor: pointer;
-            transition: 0.2s;
-        }
-        .search-box button:active {
-            background: #1f543d;
-            transform: scale(0.95);
-        }
-
-        /* 匹配结果列表 */
-        .match-title {
-            font-size: 0.85rem;
-            color: #7f6b4a;
-            margin: 12px 0 8px 4px;
-            font-weight: 500;
-        }
-        .medicine-list {
-            list-style: none;
-            margin: 0 0 18px 0;
-            padding: 0;
-            max-height: 240px;
-            overflow-y: auto;
-            border-radius: 20px;
-            background: #fff;
-            border: 1px solid #eee5db;
-        }
-        .medicine-item {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            padding: 12px 14px;
-            border-bottom: 1px solid #f0e7dd;
-            transition: background 0.1s;
-        }
-        .medicine-item:last-child {
-            border-bottom: none;
-        }
-        .med-info {
-            flex: 3;
-        }
-        .med-name {
-            font-weight: 600;
-            font-size: 1rem;
-            color: #2c2b28;
-        }
-        .med-pinyin {
-            font-size: 0.7rem;
-            color: #b59e7a;
-            font-family: monospace;
-            margin-top: 2px;
-        }
-        .med-price {
-            font-size: 0.9rem;
-            font-weight: 500;
-            color: #2c6e4f;
-            flex: 1;
-            text-align: right;
-        }
-        .add-btn {
-            background: #e9b35f;
-            border: none;
-            font-size: 1.2rem;
-            font-weight: bold;
-            width: 36px;
-            height: 36px;
-            border-radius: 30px;
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            margin-left: 12px;
-            cursor: pointer;
-            color: #2c2b28;
-            box-shadow: 0 1px 2px rgba(0,0,0,0.1);
-        }
-        .add-btn:active {
-            background: #d99e3e;
-            transform: scale(0.92);
-        }
-
-        /* 购物车区域 */
-        .cart-header {
-            display: flex;
-            justify-content: space-between;
-            align-items: baseline;
-            margin-top: 8px;
-            margin-bottom: 10px;
-        }
-        .cart-header h3 {
-            margin: 0;
-            font-size: 1.2rem;
-            font-weight: 600;
-        }
-        .clear-cart {
-            background: none;
-            border: none;
-            color: #b1624b;
-            font-size: 0.8rem;
-            text-decoration: underline;
-            padding: 6px;
-        }
-        .cart-list {
-            list-style: none;
-            margin: 0;
-            padding: 0;
-            background: white;
-            border-radius: 24px;
-            border: 1px solid #eee5db;
-            overflow: hidden;
-            max-height: 340px;
-            overflow-y: auto;
-        }
-        .cart-row {
-            display: flex;
-            align-items: center;
-            padding: 12px 12px;
-            border-bottom: 1px solid #f1e9e0;
-            flex-wrap: wrap;
+            background: #f0ebe2;
+            padding: 6px 12px;
             gap: 8px;
+            border-bottom: 1px solid #e0d6ca;
         }
-        .cart-name {
-            flex: 2;
-            font-weight: 500;
-            font-size: 0.95rem;
-        }
-        .cart-price {
+        .tab-btn {
             flex: 1;
-            font-size: 0.85rem;
-            color: #4f6b5a;
-        }
-        .cart-qty {
-            display: flex;
-            align-items: center;
-            gap: 6px;
-            background: #f9f5ef;
-            padding: 4px 8px;
-            border-radius: 44px;
-        }
-        .cart-qty button {
-            background: #e2d9cf;
+            background: transparent;
             border: none;
-            width: 28px;
-            height: 28px;
-            border-radius: 30px;
-            font-size: 1.2rem;
-            font-weight: bold;
-            cursor: pointer;
-        }
-        .cart-qty span {
-            min-width: 28px;
-            text-align: center;
+            padding: 10px 0;
+            border-radius: 40px;
             font-weight: 500;
-        }
-        .cart-subtotal {
-            flex: 1;
-            text-align: right;
-            font-weight: 600;
-            color: #2c6e4f;
             font-size: 0.9rem;
-        }
-        .cart-del {
-            background: #f3e1d9;
-            border: none;
-            width: 32px;
-            height: 32px;
-            border-radius: 30px;
-            font-size: 1rem;
             cursor: pointer;
-            color: #b1624b;
+            color: #5f5340;
         }
-        .total-price {
-            background: #e9e1d4;
-            padding: 14px 20px;
-            border-radius: 40px;
-            margin-top: 16px;
-            display: flex;
-            justify-content: space-between;
-            font-weight: 700;
-            font-size: 1.2rem;
-        }
-        .total-price span:first-child {
-            color: #3f2e1e;
-        }
-        .total-price span:last-child {
-            color: #1f543d;
-            font-size: 1.3rem;
-        }
-
-        /* 药品管理界面样式 */
-        .manage-header {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            margin-bottom: 20px;
-        }
-        .back-btn {
-            background: #cfc6b8;
-            border: none;
-            padding: 8px 16px;
-            border-radius: 40px;
-            font-weight: 500;
-        }
-        .drug-form {
-            background: white;
-            border-radius: 28px;
-            padding: 16px;
-            margin-bottom: 24px;
-            box-shadow: 0 2px 8px #ede3d6;
-        }
-        .drug-form input {
-            width: 100%;
-            padding: 12px 14px;
-            margin-bottom: 12px;
-            border: 1px solid #ddd2c0;
-            border-radius: 40px;
-            font-size: 0.95rem;
-        }
-        .form-btns {
-            display: flex;
-            gap: 12px;
-        }
-        .form-btns button {
-            flex: 1;
-            padding: 10px;
-            border-radius: 40px;
+        .tab-btn.active {
             background: #2c6e4f;
             color: white;
-            border: none;
-            font-weight: 500;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.1);
         }
-        .form-btns button:last-child {
-            background: #b0a088;
+        .tab-content {
+            flex: 1;
+            display: none;
+            overflow-y: auto;
+            padding: 16px 18px 20px;
+            flex-direction: column;
         }
-        .drug-list-manage {
-            list-style: none;
-            padding: 0;
-            margin: 0;
-            border-radius: 20px;
-            background: white;
-            overflow: hidden;
-            border: 1px solid #eee5db;
-        }
-        .drug-manage-item {
+        .tab-content.active-tab {
             display: flex;
-            justify-content: space-between;
-            align-items: center;
-            padding: 12px 14px;
-            border-bottom: 1px solid #f0e7dd;
-            flex-wrap: wrap;
         }
-        .drug-info {
-            flex: 2;
-        }
-        .drug-info strong {
-            font-size: 1rem;
-        }
-        .drug-actions button {
-            background: none;
-            border: none;
-            font-size: 1.1rem;
-            margin-left: 10px;
-            padding: 6px 10px;
-            border-radius: 30px;
-            background: #f3ede5;
-        }
-        .reset-default {
-            margin-top: 16px;
-            background: #e9b35f30;
-            text-align: center;
-            padding: 10px;
-            border-radius: 40px;
-            color: #916e3e;
-            font-size: 0.8rem;
-            border: none;
-            width: 100%;
-        }
-        .empty-tip {
-            text-align: center;
-            padding: 24px;
-            color: #b59e7a;
-        }
-        button {
-            cursor: pointer;
-        }
-        footer {
-            font-size: 0.7rem;
-            text-align: center;
-            padding: 12px;
-            color: #bba88a;
+        /* 计价界面 */
+        .search-section { background: white; border-radius: 28px; padding: 10px 16px; margin-bottom: 20px; border: 1px solid #e6dfd3; }
+        .search-box { display: flex; gap: 10px; align-items: center; }
+        .search-box input { flex: 1; padding: 12px 16px; border: 1px solid #ddd2c0; border-radius: 44px; font-size: 1rem; background: #fffdf9; }
+        .search-box button { background: #2c6e4f; border: none; color: white; padding: 0 18px; border-radius: 44px; font-weight: 500; cursor: pointer; }
+        .medicine-list { list-style: none; margin: 12px 0 0; padding: 0; max-height: 220px; overflow-y: auto; border-radius: 20px; background: #fff; border: 1px solid #eee5db; }
+        .medicine-item { display: flex; justify-content: space-between; align-items: center; padding: 10px 12px; border-bottom: 1px solid #f0e7dd; }
+        .med-name { font-weight: 600; }
+        .med-pinyin { font-size: 0.7rem; color: #b59e7a; }
+        .med-price { color: #2c6e4f; font-weight: 500; }
+        .add-btn { background: #e9b35f; border: none; width: 34px; height: 34px; border-radius: 30px; font-weight: bold; margin-left: 10px; cursor: pointer; }
+        .multiplier-section { background: #fef3e0; border-radius: 32px; padding: 12px 16px; margin-bottom: 16px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; }
+        .multiplier-control { display: flex; align-items: center; gap: 12px; background: white; border-radius: 44px; padding: 4px 8px; }
+        .multiplier-control button { background: #e0cfba; border: none; width: 36px; height: 36px; border-radius: 40px; font-size: 1.3rem; cursor: pointer; }
+        .multiplier-control input { width: 60px; text-align: center; font-size: 1.1rem; font-weight: 600; border: 1px solid #ddd2c0; border-radius: 40px; padding: 6px 0; }
+        .cart-header { display: flex; justify-content: space-between; align-items: baseline; margin: 8px 0 10px; }
+        .clear-cart { background: none; border: none; color: #b1624b; text-decoration: underline; cursor: pointer; font-size: 0.8rem; }
+        .cart-list { background: white; border-radius: 24px; border: 1px solid #eee5db; overflow: hidden; max-height: 300px; overflow-y: auto; }
+        .cart-row { display: flex; align-items: center; padding: 10px 12px; flex-wrap: wrap; gap: 6px; border-bottom: 1px solid #f1e9e0; }
+        .cart-name { flex: 2; font-weight: 600; font-size: 0.9rem; }
+        .cart-dose-input { width: 55px; text-align: center; border: 1px solid #ddd2c0; border-radius: 30px; padding: 6px 0; font-size: 0.85rem; margin: 0 4px; }
+        .cart-item-total { font-weight: 600; color: #2c6e4f; min-width: 70px; text-align: right; }
+        .cart-del { background: #f3e1d9; border: none; width: 30px; height: 30px; border-radius: 30px; cursor: pointer; }
+        .total-price { background: #e9e1d4; padding: 12px 20px; border-radius: 40px; margin-top: 16px; display: flex; justify-content: space-between; font-weight: 700; }
+        /* 药品管理界面 */
+        .super-import { background: #2c6e4f; color: white; border: none; padding: 10px 16px; border-radius: 40px; font-weight: 500; margin-bottom: 12px; width: 100%; }
+        .drug-form { background: white; border-radius: 28px; padding: 16px; margin-bottom: 20px; display: none; }
+        .drug-form input { width: 100%; padding: 12px; margin-bottom: 12px; border-radius: 40px; border: 1px solid #ddd2c0; }
+        .form-btns { display: flex; gap: 12px; }
+        .form-btns button { flex: 1; padding: 10px; border-radius: 40px; background: #2c6e4f; color: white; border: none; cursor: pointer; }
+        .drug-table { list-style: none; padding: 0; margin: 0; background: white; border-radius: 24px; overflow: hidden; border: 1px solid #eee5db; max-height: 400px; overflow-y: auto; }
+        .drug-row { display: flex; justify-content: space-between; align-items: center; padding: 12px 14px; border-bottom: 1px solid #f0e7dd; }
+        .drug-info { flex: 2; }
+        .drug-edit-btn, .drug-del-btn { background: none; border: none; margin-left: 8px; padding: 6px 10px; border-radius: 30px; background: #f3ede5; cursor: pointer; }
+        /* 用户管理界面 */
+        .user-table { list-style: none; padding: 0; margin: 0 0 20px 0; background: white; border-radius: 24px; overflow: hidden; border: 1px solid #eee5db; }
+        .user-row { display: flex; justify-content: space-between; align-items: center; padding: 12px 14px; border-bottom: 1px solid #f0e7dd; }
+        .user-role { font-size: 0.7rem; background: #e9b35f30; padding: 2px 8px; border-radius: 20px; }
+        .user-actions button { background: none; border: none; margin-left: 8px; padding: 4px 8px; border-radius: 30px; background: #f0e7dd; cursor: pointer; }
+        .add-user-form { background: white; border-radius: 28px; padding: 16px; margin-top: 12px; }
+        .add-user-form input, .add-user-form select { width: 100%; padding: 10px; margin-bottom: 10px; border-radius: 40px; border: 1px solid #ddd2c0; }
+        .warning-tip { color: #c25d3a; font-size: 0.7rem; padding: 4px 8px; }
+        footer { font-size: 0.7rem; text-align: center; padding: 12px; color: #bba88a; }
+        button { cursor: pointer; transition: 0.1s; }
+        button:active { transform: scale(0.96); }
+        @media (max-width: 480px) {
+            .cart-row { flex-direction: row; flex-wrap: wrap; }
         }
     </style>
 </head>
 <body>
 <div class="app">
-    <div class="header">
-        <h1>🌿 本草计价</h1>
-        <div class="nav-btns">
-            <button class="nav-btn" data-view="pos">计价开方</button>
-            <button class="nav-btn" data-view="manage">药库管理</button>
+    <!-- 登录界面 -->
+    <div id="loginView" class="login-view">
+        <div class="login-card">
+            <div class="login-logo">🌿</div>
+            <div class="login-title">本草计价</div>
+            <input type="text" id="loginUsername" class="input-field" placeholder="用户名" autocomplete="off">
+            <input type="password" id="loginPassword" class="input-field" placeholder="密码">
+            <div id="loginError" class="error-msg"></div>
+            <button id="doLoginBtn" class="login-btn">登录系统</button>
         </div>
     </div>
 
-    <!-- 计价视图 -->
-    <div id="posView" class="view active-view">
-        <div class="search-section">
-            <div class="search-box">
-                <input type="text" id="pinyinInput" placeholder="输入拼音码 (如 gc / gan cao)" autocomplete="off">
-                <button id="searchBtn">🔍 查药</button>
-            </div>
-            <div class="match-title">📖 匹配中药</div>
-            <ul id="matchList" class="medicine-list">
-                <li class="empty-tip">输入拼音码后显示结果</li>
-            </ul>
-        </div>
-
-        <div class="cart-header">
-            <h3>🧾 当前处方</h3>
-            <button id="clearCartBtn" class="clear-cart">清空清单</button>
-        </div>
-        <ul id="cartList" class="cart-list">
-            <li class="empty-tip">暂无药材，请添加</li>
-        </ul>
-        <div class="total-price">
-            <span>💰 总计金额</span>
-            <span id="totalAmount">0.00</span>
-        </div>
-        <footer>点击➕添加药品 | 数量可调 | 资料本地保存</footer>
-    </div>
-
-    <!-- 药品管理视图 -->
-    <div id="manageView" class="view">
-        <div class="manage-header">
-            <h3>📚 中药库管理</h3>
-            <button id="backToPosBtn" class="back-btn">← 返回计价</button>
-        </div>
-        <div class="drug-form">
-            <input type="text" id="drugName" placeholder="药品名称 (例: 甘草)" autocomplete="off">
-            <input type="text" id="drugPinyin" placeholder="拼音码 (例: gc / gancao)" autocomplete="off">
-            <input type="number" id="drugPrice" step="0.01" placeholder="单价 (元/克)" value="0.00">
-            <div class="form-btns">
-                <button id="saveDrugBtn">💾 保存药品</button>
-                <button id="cancelEditBtn">取消编辑</button>
+    <!-- 主界面 -->
+    <div id="mainView" class="main-view">
+        <div class="header">
+            <h1>🌿 本草计价</h1>
+            <div class="user-info">
+                <span id="currentUsername"></span>
+                <button id="logoutBtn" class="logout-btn">退出</button>
             </div>
         </div>
-        <ul id="manageDrugList" class="drug-list-manage">
-            <li class="empty-tip">加载中...</li>
-        </ul>
-        <button id="resetDefaultBtn" class="reset-default">↺ 恢复默认中药库</button>
-        <footer>支持首字母/全拼自定义 | 编辑后自动保存</footer>
+        <div class="tab-bar" id="tabBar">
+            <button class="tab-btn" data-tab="pos">计价开方</button>
+            <button class="tab-btn" data-tab="drugs">药品库</button>
+            <button class="tab-btn" data-tab="users" id="userTabBtn" style="display:none;">用户管理</button>
+        </div>
+
+        <!-- 计价模块 -->
+        <div id="tabPos" class="tab-content active-tab">
+            <div class="search-section">
+                <div class="search-box">
+                    <input type="text" id="pinyinInput" placeholder="拼音码 / 中药名 (如 gc 或 甘草)" autocomplete="off">
+                    <button id="searchDrugBtn">🔍 查药</button>
+                </div>
+                <ul id="matchList" class="medicine-list"><li class="empty-tip">输入拼音码或药名检索</li></ul>
+            </div>
+            <div class="multiplier-section">
+                <span class="multiplier-label">📦 处方副数</span>
+                <div class="multiplier-control">
+                    <button id="multiplierMinus">-</button>
+                    <input type="number" id="multiplierInput" value="1" min="1" max="99">
+                    <button id="multiplierPlus">+</button>
+                </div>
+                <div class="multiplier-hint">单副剂量(g) × 副数 = 总价</div>
+            </div>
+            <div class="cart-header"><h3>🧾 当前处方</h3><button id="clearCartBtn" class="clear-cart">清空清单</button></div>
+            <ul id="cartList" class="cart-list"><li class="empty-tip">暂无药材，请点击上方➕添加</li></ul>
+            <div class="total-price"><span>💰 总计金额</span><span id="totalAmount">0.00</span></div>
+            <footer>点击➕添加药品 | 手动输入单副克数 | 副数调节自动总价</footer>
+        </div>
+
+        <!-- 药品库管理模块 -->
+        <div id="tabDrugs" class="tab-content">
+            <div id="superImportArea" style="display:none;">
+                <button id="importExcelBtn" class="super-import">📎 从Excel导入药品 (仅超级用户)</button>
+            </div>
+            <button id="showAddDrugBtn" class="super-import" style="background:#e9b35f; color:#2c2b28;">➕ 新增药品</button>
+            <div id="drugFormPanel" class="drug-form">
+                <input type="text" id="drugName" placeholder="药品名称（例：甘草）">
+                <input type="text" id="drugPinyin" placeholder="拼音码（例：gc,gancao）">
+                <input type="number" id="drugPrice" step="0.01" placeholder="单价 (元/克)">
+                <div class="form-btns">
+                    <button id="saveDrugBtn">💾 保存药品</button>
+                    <button id="cancelDrugBtn">取消</button>
+                </div>
+            </div>
+            <ul id="drugListManage" class="drug-table"><li class="empty-tip">加载药品库...</li></ul>
+            <footer>拼音码支持多个用逗号隔开 | 超级用户可导入Excel覆盖药库</footer>
+        </div>
+
+        <!-- 用户管理模块 (仅超级用户可见) -->
+        <div id="tabUsers" class="tab-content">
+            <h3 style="margin-top:0;">👥 系统用户管理</h3>
+            <ul id="userList" class="user-table"><li>加载中...</li></ul>
+            <div class="add-user-form">
+                <h4>添加新用户</h4>
+                <input type="text" id="newUsername" placeholder="用户名">
+                <input type="password" id="newPassword" placeholder="密码（至少3位）">
+                <select id="newRole">
+                    <option value="user">普通用户</option>
+                    <option value="super">超级用户</option>
+                </select>
+                <button id="addUserBtn" style="margin-top:12px; background:#2c6e4f; color:white; border:none; padding:10px; border-radius:40px;">➕ 添加用户</button>
+            </div>
+            <footer>超级用户可增删改所有账号，不可删除自己</footer>
+        </div>
     </div>
 </div>
 
 <script>
-    // ---------- 数据模型 ----------
-    let medicines = [];     // { id, name, pinyinCode, price }
-    let cart = [];         // { id, name, price, quantity }  快照（price为加入时单价）
-    let editingId = null;   // 当前编辑的药品id
+    // ----------------------------- 全局数据 -----------------------------
+    let currentUser = null;          // { username, role }
+    let drugs = [];                  // [{ id, name, pinyinCode, price }]
+    let cart = [];                  // [{ id, name, price, dose }]  dose:单副剂量克数
+    let multiplier = 1;             // 副数
+    let editingDrugId = null;
 
-    // localStorage 键名
-    const STORAGE_KEY = 'chinese_medicine_db';
+    // localStorage Keys
+    const USERS_KEY = 'TCM_USERS_V2';
+    const DRUGS_KEY = 'TCM_DRUGS_V2';
 
-    // 默认初始数据 (拼音码使用常见的缩写/全拼均可，匹配时会 includes 不区分大小写)
-    const DEFAULT_MEDICINES = [
-        { id: 1001, name: '甘草', pinyinCode: 'gc,gancao', price: 0.52 },
-        { id: 1002, name: '当归', pinyinCode: 'dg,danggui', price: 0.86 },
-        { id: 1003, name: '人参', pinyinCode: 'rs,renshen', price: 2.15 },
-        { id: 1004, name: '黄连', pinyinCode: 'hl,huanglian', price: 0.63 },
-        { id: 1005, name: '川芎', pinyinCode: 'cx,chuanxiong', price: 0.94 },
-        { id: 1006, name: '白术', pinyinCode: 'bz,baizhu', price: 1.28 },
-        { id: 1007, name: '茯苓', pinyinCode: 'fl,fuling', price: 1.05 }
-    ];
-
-    // 初始化 & 加载本地数据
-    function loadData() {
-        const stored = localStorage.getItem(STORAGE_KEY);
-        if (stored) {
-            try {
-                medicines = JSON.parse(stored);
-                if (!Array.isArray(medicines)) medicines = [];
-            } catch(e) { medicines = []; }
-        }
-        if (!medicines.length) {
-            // 深拷贝默认数据
-            medicines = DEFAULT_MEDICINES.map(m => ({ ...m, id: m.id }));
-            saveMedicines();
+    // ----------------------------- 初始化默认数据 -----------------------------
+    function initDefaultUsers() {
+        let users = localStorage.getItem(USERS_KEY);
+        if (!users) {
+            const defaultUsers = [
+                { username: 'admin', password: 'admin123', role: 'super' },
+                { username: 'user1', password: '123456', role: 'user' }
+            ];
+            localStorage.setItem(USERS_KEY, JSON.stringify(defaultUsers));
         }
     }
 
-    function saveMedicines() {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(medicines));
-    }
-
-    // 保存购物车 (如需持久化可保存，按需求不清单持久化，但页面刷新会重置，符合药师新开方)
-    // 但为体验，不保存cart，每次新开页面为空。
-    function resetCart() {
-        cart = [];
-        renderCart();
-    }
-
-    // 渲染匹配区域 (根据拼音输入框内容)
-    let currentKeyword = '';
-    function renderMatchResults(keyword = '') {
-        const matchListEl = document.getElementById('matchList');
-        if (!matchListEl) return;
-        let filtered = [];
-        if (keyword.trim() === '') {
-            // 空关键词：展示全部药品（限前15方便选择）
-            filtered = [...medicines];
-        } else {
-            const lowerKw = keyword.toLowerCase();
-            filtered = medicines.filter(med => 
-                med.pinyinCode.toLowerCase().includes(lowerKw) ||
-                med.name.toLowerCase().includes(lowerKw)   // 附加名称匹配更友好
-            );
+    function initDefaultDrugs() {
+        let stored = localStorage.getItem(DRUGS_KEY);
+        if (!stored) {
+            const defaultDrugs = [
+                { id: 1001, name: '甘草', pinyinCode: 'gc,gancao', price: 0.52 },
+                { id: 1002, name: '当归', pinyinCode: 'dg,danggui', price: 0.86 },
+                { id: 1003, name: '人参', pinyinCode: 'rs,renshen', price: 2.15 },
+                { id: 1004, name: '黄连', pinyinCode: 'hl,huanglian', price: 0.63 },
+                { id: 1005, name: '川芎', pinyinCode: 'cx,chuanxiong', price: 0.94 },
+                { id: 1006, name: '白术', pinyinCode: 'bz,baizhu', price: 1.28 },
+                { id: 1007, name: '茯苓', pinyinCode: 'fl,fuling', price: 1.05 }
+            ];
+            localStorage.setItem(DRUGS_KEY, JSON.stringify(defaultDrugs));
         }
-        if (filtered.length === 0) {
-            matchListEl.innerHTML = '<li class="empty-tip">🔍 未找到匹配中药，请调整拼音码或检查药库</li>';
-            return;
-        }
-        matchListEl.innerHTML = filtered.map(med => `
-            <li class="medicine-item" data-id="${med.id}">
-                <div class="med-info">
-                    <div class="med-name">${escapeHtml(med.name)}</div>
-                    <div class="med-pinyin">📌 ${escapeHtml(med.pinyinCode)}</div>
-                </div>
-                <div class="med-price">¥${med.price.toFixed(2)}</div>
-                <button class="add-btn" data-id="${med.id}" data-name="${escapeHtml(med.name)}" data-price="${med.price}">+</button>
-            </li>
-        `).join('');
-        // 绑定添加事件委托
-        document.querySelectorAll('#matchList .add-btn').forEach(btn => {
-            btn.removeEventListener('click', handleAddToCart);
-            btn.addEventListener('click', handleAddToCart);
-        });
     }
 
-    function handleAddToCart(e) {
-        e.stopPropagation();
-        const btn = e.currentTarget;
-        const id = parseInt(btn.getAttribute('data-id'));
-        const name = btn.getAttribute('data-name');
-        const price = parseFloat(btn.getAttribute('data-price'));
-        addToCartById(id, name, price);
+    function loadDrugs() {
+        const stored = localStorage.getItem(DRUGS_KEY);
+        if (stored) drugs = JSON.parse(stored);
+        else drugs = [];
     }
 
-    function addToCartById(medId, medName, unitPrice) {
-        // 检查购物车是否已有同样药品id（合并数量）
-        const existing = cart.find(item => item.id === medId);
-        if (existing) {
-            existing.quantity += 1;
-        } else {
-            cart.push({
-                id: medId,
-                name: medName,
-                price: unitPrice,
-                quantity: 1
-            });
-        }
-        renderCart();
+    function saveDrugs() {
+        localStorage.setItem(DRUGS_KEY, JSON.stringify(drugs));
     }
 
-    // 渲染购物车
-    function renderCart() {
-        const cartListEl = document.getElementById('cartList');
-        const totalSpan = document.getElementById('totalAmount');
-        if (!cartListEl) return;
-        if (cart.length === 0) {
-            cartListEl.innerHTML = '<li class="empty-tip">🛒 处方为空，请从上方添加药材</li>';
-            totalSpan.innerText = '0.00';
-            return;
-        }
-        let total = 0;
-        cartListEl.innerHTML = cart.map((item, idx) => {
-            const subtotal = item.price * item.quantity;
-            total += subtotal;
-            return `
-                <li class="cart-row" data-cart-idx="${idx}">
-                    <div class="cart-name">${escapeHtml(item.name)}</div>
-                    <div class="cart-price">¥${item.price.toFixed(2)}</div>
-                    <div class="cart-qty">
-                        <button class="qty-minus" data-idx="${idx}">-</button>
-                        <span>${item.quantity}</span>
-                        <button class="qty-plus" data-idx="${idx}">+</button>
-                    </div>
-                    <div class="cart-subtotal">¥${subtotal.toFixed(2)}</div>
-                    <button class="cart-del" data-idx="${idx}">🗑️</button>
-                </li>
-            `;
-        }).join('');
-        totalSpan.innerText = total.toFixed(2);
-        // 绑定数量修改/删除事件
-        document.querySelectorAll('.qty-minus').forEach(btn => {
-            btn.removeEventListener('click', handleQtyChange);
-            btn.addEventListener('click', handleQtyChange);
-        });
-        document.querySelectorAll('.qty-plus').forEach(btn => {
-            btn.removeEventListener('click', handleQtyChange);
-            btn.addEventListener('click', handleQtyChange);
-        });
-        document.querySelectorAll('.cart-del').forEach(btn => {
-            btn.removeEventListener('click', handleDeleteCart);
-            btn.addEventListener('click', handleDeleteCart);
-        });
+    function getUsers() {
+        return JSON.parse(localStorage.getItem(USERS_KEY) || '[]');
     }
 
-    function handleQtyChange(e) {
-        const btn = e.currentTarget;
-        const idx = parseInt(btn.getAttribute('data-idx'));
-        if (isNaN(idx) || !cart[idx]) return;
-        if (btn.classList.contains('qty-plus')) {
-            cart[idx].quantity += 1;
-        } else if (btn.classList.contains('qty-minus')) {
-            if (cart[idx].quantity > 1) {
-                cart[idx].quantity -= 1;
-            } else {
-                // 数量减到0则删除该项目
-                cart.splice(idx, 1);
-                renderCart();
-                return;
-            }
-        }
-        renderCart();
+    function saveUsers(users) {
+        localStorage.setItem(USERS_KEY, JSON.stringify(users));
     }
 
-    function handleDeleteCart(e) {
-        const btn = e.currentTarget;
-        const idx = parseInt(btn.getAttribute('data-idx'));
-        if (!isNaN(idx) && cart[idx]) {
-            cart.splice(idx, 1);
+    // ----------------------------- 登录验证 -----------------------------
+    function login(username, password) {
+        const users = getUsers();
+        const user = users.find(u => u.username === username && u.password === password);
+        if (user) return { success: true, user };
+        return { success: false, msg: '用户名或密码错误' };
+    }
+
+    function logout() {
+        currentUser = null;
+        document.getElementById('loginView').style.display = 'flex';
+        document.getElementById('mainView').style.display = 'none';
+        document.getElementById('loginUsername').value = '';
+        document.getElementById('loginPassword').value = '';
+    }
+
+    // ----------------------------- 主界面初始化与渲染 -----------------------------
+    function switchTab(tabId) {
+        document.querySelectorAll('.tab-content').forEach(tab => tab.classList.remove('active-tab'));
+        document.getElementById(`tab${tabId.charAt(0).toUpperCase() + tabId.slice(1)}`).classList.add('active-tab');
+        document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+        document.querySelector(`.tab-btn[data-tab="${tabId}"]`).classList.add('active');
+        if (tabId === 'users' && currentUser?.role === 'super') renderUserList();
+        if (tabId === 'drugs') renderDrugManageList();
+        if (tabId === 'pos') {
+            const kw = document.getElementById('pinyinInput').value;
+            renderMatchList(kw);
             renderCart();
         }
     }
 
-    // ---------- 药品管理界面渲染 ----------
-    let currentManageFilter = ''; // 暂未使用搜索，直接全量
-    function renderManageList() {
-        const container = document.getElementById('manageDrugList');
-        if (!container) return;
-        if (medicines.length === 0) {
-            container.innerHTML = '<li class="empty-tip">暂无药品，请点击恢复默认或添加中药</li>';
-            return;
+    // 匹配药品列表（拼音码/名称模糊）
+    function renderMatchList(keyword) {
+        const container = document.getElementById('matchList');
+        if (!drugs.length) { container.innerHTML = '<li class="empty-tip">暂无药品，请到药品库添加或导入</li>'; return; }
+        let filtered = [];
+        if (!keyword.trim()) filtered = [...drugs];
+        else {
+            const kw = keyword.toLowerCase();
+            filtered = drugs.filter(d => d.name.toLowerCase().includes(kw) || d.pinyinCode.toLowerCase().includes(kw));
         }
-        container.innerHTML = medicines.map(med => `
-            <li class="drug-manage-item" data-id="${med.id}">
-                <div class="drug-info">
-                    <strong>${escapeHtml(med.name)}</strong>
-                    <div style="font-size:0.75rem; color:#7f6b4a;">拼音码: ${escapeHtml(med.pinyinCode)}</div>
-                    <div style="font-size:0.8rem; color:#2c6e4f;">¥${med.price.toFixed(2)}/克</div>
-                </div>
-                <div class="drug-actions">
-                    <button class="edit-drug" data-id="${med.id}">✏️ 编辑</button>
-                    <button class="delete-drug" data-id="${med.id}">🗑️ 删除</button>
+        if (filtered.length === 0) { container.innerHTML = '<li class="empty-tip">未匹配到药品，试试“gc”或“甘草”</li>'; return; }
+        container.innerHTML = filtered.map(d => `
+            <li class="medicine-item">
+                <div><div class="med-name">${escapeHtml(d.name)}</div><div class="med-pinyin">📌 ${escapeHtml(d.pinyinCode)}</div></div>
+                <div class="med-price">¥${d.price.toFixed(2)}/g</div>
+                <button class="add-btn" data-id="${d.id}" data-name="${escapeHtml(d.name)}" data-price="${d.price}">+</button>
+            </li>
+        `).join('');
+        document.querySelectorAll('#matchList .add-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const id = parseInt(btn.dataset.id);
+                const name = btn.dataset.name;
+                const price = parseFloat(btn.dataset.price);
+                const existing = cart.find(item => item.id === id);
+                if (existing) existing.dose += 1;
+                else cart.push({ id, name, price, dose: 1.0 });
+                renderCart();
+            });
+        });
+    }
+
+    // 购物车渲染（支持手动输入剂量）
+    function renderCart() {
+        const cartListEl = document.getElementById('cartList');
+        const totalSpan = document.getElementById('totalAmount');
+        if (!cartListEl) return;
+        if (cart.length === 0) { cartListEl.innerHTML = '<li class="empty-tip">🛒 处方为空，请从上方添加药材</li>'; totalSpan.innerText = '0.00'; return; }
+        let totalAll = 0;
+        cartListEl.innerHTML = cart.map((item, idx) => {
+            const itemTotal = item.price * item.dose * multiplier;
+            totalAll += itemTotal;
+            return `
+                <li class="cart-row" data-idx="${idx}">
+                    <div class="cart-name">${escapeHtml(item.name)}</div>
+                    <input type="number" step="0.1" value="${item.dose.toFixed(1)}" class="cart-dose-input" data-idx="${idx}" style="width:70px;"> <span>g</span>
+                    <div class="cart-item-total">¥${itemTotal.toFixed(2)}</div>
+                    <button class="cart-del" data-idx="${idx}">🗑️</button>
+                </li>
+            `;
+        }).join('');
+        totalSpan.innerText = totalAll.toFixed(2);
+        // 绑定剂量输入
+        document.querySelectorAll('.cart-dose-input').forEach(inp => {
+            inp.addEventListener('change', (e) => {
+                const idx = parseInt(inp.dataset.idx);
+                let newDose = parseFloat(inp.value);
+                if (isNaN(newDose) || newDose <= 0) newDose = 0.1;
+                if (newDose > 999) newDose = 999;
+                cart[idx].dose = newDose;
+                renderCart();
+            });
+        });
+        document.querySelectorAll('.cart-del').forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                const idx = parseInt(btn.dataset.idx);
+                cart.splice(idx, 1);
+                renderCart();
+            });
+        });
+    }
+
+    function updateMultiplier(val) {
+        let v = parseInt(val);
+        if (isNaN(v) || v < 1) v = 1;
+        if (v > 99) v = 99;
+        multiplier = v;
+        document.getElementById('multiplierInput').value = multiplier;
+        renderCart();
+    }
+
+    // 药品库管理渲染
+    function renderDrugManageList() {
+        const container = document.getElementById('drugListManage');
+        if (!container) return;
+        if (drugs.length === 0) { container.innerHTML = '<li class="empty-tip">暂无药品，请点击“新增药品”或超级用户导入Excel</li>'; return; }
+        container.innerHTML = drugs.map(d => `
+            <li class="drug-row">
+                <div class="drug-info"><strong>${escapeHtml(d.name)}</strong><div style="font-size:0.7rem;">拼音码: ${escapeHtml(d.pinyinCode)}</div><div>¥${d.price.toFixed(2)}/g</div></div>
+                <div>
+                    <button class="drug-edit-btn" data-id="${d.id}">✏️编辑</button>
+                    <button class="drug-del-btn" data-id="${d.id}">🗑️删除</button>
                 </div>
             </li>
         `).join('');
-        // 绑定编辑删除事件
-        document.querySelectorAll('.edit-drug').forEach(btn => {
-            btn.removeEventListener('click', handleEditDrug);
-            btn.addEventListener('click', handleEditDrug);
+        document.querySelectorAll('.drug-edit-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const id = parseInt(btn.dataset.id);
+                const drug = drugs.find(d => d.id === id);
+                if (drug) {
+                    document.getElementById('drugName').value = drug.name;
+                    document.getElementById('drugPinyin').value = drug.pinyinCode;
+                    document.getElementById('drugPrice').value = drug.price;
+                    editingDrugId = drug.id;
+                    document.getElementById('drugFormPanel').style.display = 'block';
+                }
+            });
         });
-        document.querySelectorAll('.delete-drug').forEach(btn => {
-            btn.removeEventListener('click', handleDeleteDrug);
-            btn.addEventListener('click', handleDeleteDrug);
+        document.querySelectorAll('.drug-del-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                if (confirm('确定删除该药品？可能影响已有处方')) {
+                    const id = parseInt(btn.dataset.id);
+                    drugs = drugs.filter(d => d.id !== id);
+                    saveDrugs();
+                    renderDrugManageList();
+                    const kw = document.getElementById('pinyinInput').value;
+                    renderMatchList(kw);
+                }
+            });
         });
-    }
-
-    function handleEditDrug(e) {
-        const id = parseInt(e.currentTarget.getAttribute('data-id'));
-        const drug = medicines.find(m => m.id === id);
-        if (!drug) return;
-        editingId = drug.id;
-        document.getElementById('drugName').value = drug.name;
-        document.getElementById('drugPinyin').value = drug.pinyinCode;
-        document.getElementById('drugPrice').value = drug.price;
-        // 视觉反馈
-    }
-
-    function handleDeleteDrug(e) {
-        const id = parseInt(e.currentTarget.getAttribute('data-id'));
-        if (confirm('删除药品后，现有处方中的该药不会自动消失，但无法再新增该药。确定删除吗？')) {
-            medicines = medicines.filter(m => m.id !== id);
-            saveMedicines();
-            // 如果当前处于编辑状态且编辑的药品被删除，清空表单
-            if (editingId === id) {
-                clearForm();
-                editingId = null;
-            }
-            renderManageList();
-            // 同时刷新匹配结果（若计价视图可见会同步）
-            if (document.getElementById('posView').classList.contains('active-view')) {
-                const keyword = document.getElementById('pinyinInput').value;
-                renderMatchResults(keyword);
-            } else {
-                // 后台刷新渲染准备，稍后切换时也会同步
-            }
-        }
-    }
-
-    function clearForm() {
-        document.getElementById('drugName').value = '';
-        document.getElementById('drugPinyin').value = '';
-        document.getElementById('drugPrice').value = '';
-        editingId = null;
     }
 
     function saveDrugFromForm() {
@@ -738,138 +460,204 @@
         const pinyin = document.getElementById('drugPinyin').value.trim();
         let price = parseFloat(document.getElementById('drugPrice').value);
         if (!name) { alert('请填写药品名称'); return; }
-        if (!pinyin) { alert('请填写拼音码（如 gc）'); return; }
-        if (isNaN(price) || price < 0) price = 0;
+        if (!pinyin) { alert('请填写拼音码'); return; }
+        if (isNaN(price)) price = 0;
         price = parseFloat(price.toFixed(2));
-        if (editingId !== null) {
-            // 编辑更新
-            const index = medicines.findIndex(m => m.id === editingId);
-            if (index !== -1) {
-                medicines[index] = { ...medicines[index], name, pinyinCode: pinyin, price };
-                saveMedicines();
-                alert('药品已更新');
-            }
+        if (editingDrugId !== null) {
+            const idx = drugs.findIndex(d => d.id === editingDrugId);
+            if (idx !== -1) drugs[idx] = { ...drugs[idx], name, pinyinCode: pinyin, price };
         } else {
-            // 新增药品：生成新id
             const newId = Date.now();
-            medicines.push({
-                id: newId,
-                name: name,
-                pinyinCode: pinyin,
-                price: price
-            });
-            saveMedicines();
-            alert('药品已添加');
+            drugs.push({ id: newId, name, pinyinCode: pinyin, price });
         }
-        clearForm();
-        editingId = null;
-        renderManageList();
-        // 如果计价界面的匹配显示需要同步更新
-        if (document.getElementById('posView').classList.contains('active-view')) {
-            const keyword = document.getElementById('pinyinInput').value;
-            renderMatchResults(keyword);
-        }
+        saveDrugs();
+        editingDrugId = null;
+        document.getElementById('drugFormPanel').style.display = 'none';
+        document.getElementById('drugName').value = '';
+        document.getElementById('drugPinyin').value = '';
+        document.getElementById('drugPrice').value = '';
+        renderDrugManageList();
+        const kw = document.getElementById('pinyinInput').value;
+        renderMatchList(kw);
+        alert('药品已保存');
     }
 
-    // 重置默认药品库 (保留购物车，但会替换medicines)
-    function resetToDefault() {
-        if (confirm('恢复默认药库会覆盖当前所有药品，但当前处方清单不受影响。确定恢复？')) {
-            medicines = DEFAULT_MEDICINES.map(m => ({ ...m, id: m.id }));
-            saveMedicines();
-            clearForm();
-            editingId = null;
-            renderManageList();
-            if (document.getElementById('posView').classList.contains('active-view')) {
-                const keyword = document.getElementById('pinyinInput').value;
-                renderMatchResults(keyword);
-            } else {
-                // 管理界面渲染完成
+    // Excel导入 (仅超级用户)
+    function importExcel(file) {
+        const reader = new FileReader();
+        reader.onload = function(e) {
+            const data = new Uint8Array(e.target.result);
+            const workbook = XLSX.read(data, { type: 'array' });
+            const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
+            const rows = XLSX.utils.sheet_to_json(firstSheet, { header: 1, defval: "" });
+            if (!rows || rows.length < 2) { alert('Excel至少包含标题行和数据行'); return; }
+            const headers = rows[0].map(cell => String(cell || "").toLowerCase());
+            const nameIdx = headers.findIndex(h => h.includes('名') || h === 'name' || h === '药品');
+            const pinyinIdx = headers.findIndex(h => h.includes('拼音') || h === 'pinyin');
+            const priceIdx = headers.findIndex(h => h.includes('单价') || h.includes('价格') || h === 'price');
+            if (nameIdx === -1 || pinyinIdx === -1 || priceIdx === -1) {
+                alert('Excel列格式需包含：中药名、拼音码、单价(元/克) 三列。请检查表头');
+                return;
             }
-            alert('已恢复默认中药库（甘草/当归/人参等）');
-        }
+            let newDrugs = [];
+            let maxId = drugs.length > 0 ? Math.max(...drugs.map(d=>d.id)) : 1000;
+            for (let i=1; i<rows.length; i++) {
+                const row = rows[i];
+                const name = row[nameIdx] ? String(row[nameIdx]).trim() : '';
+                const pinyin = row[pinyinIdx] ? String(row[pinyinIdx]).trim() : '';
+                let price = parseFloat(row[priceIdx]);
+                if (name && pinyin && !isNaN(price) && price>=0) {
+                    maxId++;
+                    newDrugs.push({ id: maxId, name, pinyinCode: pinyin, price: parseFloat(price.toFixed(2)) });
+                }
+            }
+            if (newDrugs.length === 0) { alert('没有有效的药品数据，请确保价格数字正确'); return; }
+            if (confirm(`导入 ${newDrugs.length} 种药品，将替换现有药库，是否继续？`)) {
+                drugs = newDrugs;
+                saveDrugs();
+                renderDrugManageList();
+                renderMatchList(document.getElementById('pinyinInput').value);
+                alert(`成功导入 ${newDrugs.length} 种药品`);
+            }
+        };
+        reader.readAsArrayBuffer(file);
     }
 
-    // 辅助: 防XSS
-    function escapeHtml(str) {
-        if (!str) return '';
-        return str.replace(/[&<>]/g, function(m) {
-            if (m === '&') return '&amp;';
-            if (m === '<') return '&lt;';
-            if (m === '>') return '&gt;';
-            return m;
-        }).replace(/[\uD800-\uDBFF][\uDC00-\uDFFF]/g, function(c) {
-            return c;
+    // 用户管理
+    function renderUserList() {
+        const users = getUsers();
+        const container = document.getElementById('userList');
+        if (!container) return;
+        if (users.length === 0) { container.innerHTML = '<li>暂无用户</li>'; return; }
+        container.innerHTML = users.map(u => `
+            <li class="user-row">
+                <div><strong>${escapeHtml(u.username)}</strong> <span class="user-role">${u.role === 'super' ? '超级用户' : '普通用户'}</span></div>
+                <div class="user-actions">
+                    <button class="reset-pwd-btn" data-user="${u.username}">重置密码(123456)</button>
+                    ${u.username !== currentUser.username ? `<button class="del-user-btn" data-user="${u.username}">删除</button>` : ''}
+                </div>
+            </li>
+        `).join('');
+        document.querySelectorAll('.reset-pwd-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const username = btn.dataset.user;
+                let usersArr = getUsers();
+                const user = usersArr.find(u => u.username === username);
+                if (user) { user.password = '123456'; saveUsers(usersArr); renderUserList(); alert(`用户 ${username} 密码已重置为 123456`); }
+            });
+        });
+        document.querySelectorAll('.del-user-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const username = btn.dataset.user;
+                if (confirm(`删除用户 ${username} ？`)) {
+                    let usersArr = getUsers();
+                    usersArr = usersArr.filter(u => u.username !== username);
+                    saveUsers(usersArr);
+                    renderUserList();
+                }
+            });
         });
     }
 
-    // 视图切换
-    function switchView(viewName) {
-        const posDiv = document.getElementById('posView');
-        const manageDiv = document.getElementById('manageView');
-        const btns = document.querySelectorAll('.nav-btn');
-        if (viewName === 'pos') {
-            posDiv.classList.add('active-view');
-            manageDiv.classList.remove('active-view');
-            btns.forEach(btn => {
-                if (btn.getAttribute('data-view') === 'pos') btn.classList.add('active');
-                else btn.classList.remove('active');
-            });
-            // 刷新匹配结果
-            const keyword = document.getElementById('pinyinInput').value;
-            renderMatchResults(keyword);
-            renderCart();  // 保证总价刷新
-        } else if (viewName === 'manage') {
-            posDiv.classList.remove('active-view');
-            manageDiv.classList.add('active-view');
-            btns.forEach(btn => {
-                if (btn.getAttribute('data-view') === 'manage') btn.classList.add('active');
-                else btn.classList.remove('active');
-            });
-            renderManageList();
-        }
+    function addNewUser() {
+        const username = document.getElementById('newUsername').value.trim();
+        const password = document.getElementById('newPassword').value.trim();
+        const role = document.getElementById('newRole').value;
+        if (!username) { alert('用户名不能为空'); return; }
+        if (!password || password.length < 3) { alert('密码至少3位'); return; }
+        const users = getUsers();
+        if (users.find(u => u.username === username)) { alert('用户名已存在'); return; }
+        users.push({ username, password, role });
+        saveUsers(users);
+        document.getElementById('newUsername').value = '';
+        document.getElementById('newPassword').value = '';
+        renderUserList();
+        alert(`用户 ${username} 已添加`);
     }
 
-    // 页面事件绑定
+    // 登录成功后的初始化
+    function onLoginSuccess(user) {
+        currentUser = user;
+        document.getElementById('loginView').style.display = 'none';
+        document.getElementById('mainView').style.display = 'flex';
+        document.getElementById('currentUsername').innerText = `${user.username} (${user.role === 'super' ? '超级' : '普通'})`;
+        const userTabBtn = document.getElementById('userTabBtn');
+        const importArea = document.getElementById('superImportArea');
+        if (user.role === 'super') {
+            userTabBtn.style.display = 'block';
+            importArea.style.display = 'block';
+        } else {
+            userTabBtn.style.display = 'none';
+            importArea.style.display = 'none';
+        }
+        // 重置状态
+        cart = [];
+        multiplier = 1;
+        editingDrugId = null;
+        document.getElementById('multiplierInput').value = 1;
+        document.getElementById('pinyinInput').value = '';
+        renderMatchList('');
+        renderCart();
+        renderDrugManageList();
+        switchTab('pos');
+    }
+
+    // 绑定事件
     function bindEvents() {
-        document.getElementById('searchBtn').addEventListener('click', () => {
-            const kw = document.getElementById('pinyinInput').value;
-            renderMatchResults(kw);
+        document.getElementById('doLoginBtn').addEventListener('click', () => {
+            const username = document.getElementById('loginUsername').value;
+            const pwd = document.getElementById('loginPassword').value;
+            const res = login(username, pwd);
+            if (res.success) onLoginSuccess(res.user);
+            else document.getElementById('loginError').innerText = res.msg;
         });
-        document.getElementById('pinyinInput').addEventListener('input', (e) => {
-            renderMatchResults(e.target.value);
+        document.getElementById('logoutBtn').addEventListener('click', logout);
+        document.querySelectorAll('.tab-btn').forEach(btn => {
+            btn.addEventListener('click', () => switchTab(btn.dataset.tab));
         });
-        document.getElementById('clearCartBtn').addEventListener('click', () => {
-            if (cart.length && confirm('清空整个处方清单？')) resetCart();
-            else if (cart.length === 0) return;
-            else resetCart();
+        document.getElementById('searchDrugBtn').addEventListener('click', () => {
+            renderMatchList(document.getElementById('pinyinInput').value);
+        });
+        document.getElementById('pinyinInput').addEventListener('input', (e) => renderMatchList(e.target.value));
+        document.getElementById('clearCartBtn').addEventListener('click', () => { if(cart.length && confirm('清空处方?')) { cart=[]; renderCart(); } });
+        document.getElementById('multiplierMinus').addEventListener('click', () => updateMultiplier(multiplier-1));
+        document.getElementById('multiplierPlus').addEventListener('click', () => updateMultiplier(multiplier+1));
+        document.getElementById('multiplierInput').addEventListener('change', (e) => updateMultiplier(e.target.value));
+        document.getElementById('showAddDrugBtn').addEventListener('click', () => {
+            editingDrugId = null;
+            document.getElementById('drugName').value = '';
+            document.getElementById('drugPinyin').value = '';
+            document.getElementById('drugPrice').value = '';
+            document.getElementById('drugFormPanel').style.display = 'block';
         });
         document.getElementById('saveDrugBtn').addEventListener('click', saveDrugFromForm);
-        document.getElementById('cancelEditBtn').addEventListener('click', () => {
-            clearForm();
-            editingId = null;
+        document.getElementById('cancelDrugBtn').addEventListener('click', () => {
+            document.getElementById('drugFormPanel').style.display = 'none';
+            editingDrugId = null;
         });
-        document.getElementById('resetDefaultBtn').addEventListener('click', resetToDefault);
-        document.getElementById('backToPosBtn').addEventListener('click', () => switchView('pos'));
-        document.querySelectorAll('.nav-btn').forEach(btn => {
-            btn.addEventListener('click', (e) => {
-                const view = btn.getAttribute('data-view');
-                if (view === 'pos') switchView('pos');
-                else if (view === 'manage') switchView('manage');
-            });
+        document.getElementById('importExcelBtn')?.addEventListener('click', () => {
+            if (currentUser?.role !== 'super') { alert('无权限'); return; }
+            const input = document.createElement('input');
+            input.type = 'file';
+            input.accept = '.xlsx, .xls, .csv';
+            input.onchange = (e) => { if(e.target.files[0]) importExcel(e.target.files[0]); };
+            input.click();
         });
+        document.getElementById('addUserBtn')?.addEventListener('click', addNewUser);
     }
 
-    // 初始化
+    function escapeHtml(str) { if(!str) return ''; return str.replace(/[&<>]/g, m => m==='&'?'&amp;':m==='<'?'&lt;':'&gt;'); }
+
+    // 启动
     function init() {
-        loadData();
+        initDefaultUsers();
+        initDefaultDrugs();
+        loadDrugs();
         bindEvents();
-        resetCart();    // 新会话清空购物车
-        renderMatchResults('');   // 默认展示全部药品
-        renderCart();
-        // 管理界面初次渲染，但未激活时也可先准备好数据
-        renderManageList();
+        document.getElementById('loginView').style.display = 'flex';
+        document.getElementById('mainView').style.display = 'none';
+        document.getElementById('drugFormPanel').style.display = 'none';
     }
-
     init();
 </script>
 </body>
